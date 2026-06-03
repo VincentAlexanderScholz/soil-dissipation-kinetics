@@ -88,7 +88,7 @@ clay = percentage of clay identified by particle size analysis
 
 moisture = percentage of moisture in the soil
 
-Furthermore, the commands expect the existance of a column called `smiles`, which is not an output of the soil-data-extraction pipeline. The models were trained using canonical smiles, and do not consider stereochemistry. There is no salt filter used, since the training and randomly sampled testing data did not include any salts. It is decision of the user whether to use the molecules as a salt or not.
+Furthermore, the commands expect the existence of a column called `smiles`, which is not an output of the soil-data-extraction pipeline. The models were trained using canonical smiles, and do not consider stereochemistry. There is no salt filter used, since the training and randomly sampled testing data did not include any salts. It is decision of the user whether to use the molecules as a salt or not.
 
 InChIs (in the column `inchi`) and stereo-chemistry independent InChIs (in the column `inchi_non_stereo`) columns were also added using the RDKit, as can be seen in the code. 
 
