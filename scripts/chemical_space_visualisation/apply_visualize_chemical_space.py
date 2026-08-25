@@ -24,6 +24,7 @@
 ######################################
 import sys,re,os,glob,time
 import pandas as pd
+import seaborn as sns
 from visualize_chemical_space import get_fp_X_and_ids_df,prepare_X_and_ids_df_for_TSNE,get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels
 
 
@@ -98,9 +99,19 @@ def get_combined_subsets_df_ready_for_tsne_or_umap(prep_train_file,prep_val_file
 def main():
     print('THE START')
 
-    palette_dict = dict(zip(['Train','Validation','Test (random)','Test (time-split)','PPDB'],["blue","yellow","green","red","purple"]))
+    subset_names = ['Train','Validation','Test (random)','Test (time-split)','PPDB']
+    assert len(subset_names)==len(set(subset_names))
+    subset_colour_names = ["blue","black","green","red","purple"]
+    assert len(subset_colour_names)==len(set(subset_colour_names))
+    assert len(subset_names)==len(subset_colour_names)
 
-    markers_dict = dict(zip(['Train','Validation','Test (random)','Test (time-split)','PPDB'],["o","+","x","*","d"]))
+    precursor_palette_dict = dict(zip(subset_names,subset_colour_names))
+    #change saturation of colours to make them easier to distinguish
+    #https://seaborn.pydata.org/generated/seaborn.desaturate.html
+    saturation_channel_multiplier_dict = dict(zip(subset_colour_names,[0.6,0.7,0.9,0.9,0.6]))
+    palette_dict = {subset_name:sns.desaturate(precursor_palette_dict[subset_name], saturation_channel_multiplier_dict[precursor_palette_dict[subset_name]]) for subset_name in precursor_palette_dict.keys()}
+
+    
 
     for include_ppdb_smiles in [True,False]:
         combined_subsets_df_ready_for_tsne = get_combined_subsets_df_ready_for_tsne_or_umap(prep_train_file,prep_val_file,prep_rand_test_csv,raw_ext_test_csv,ppdb_smiles_file,subset_col,include_ppdb_smiles=include_ppdb_smiles)
@@ -112,8 +123,16 @@ def main():
                 else:
                     plot_prefix_str = f'umap_include_ppdb={include_ppdb_smiles}_'
 
-                for kde in [False,True]:
-                    get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(plot_name_prefix=os.path.sep.join([prep_vienna_soil_ext_data_local_folder,plot_prefix_str]),title_prefix=plot_prefix_str,dataset_df=combined_subsets_df_ready_for_tsne,subset_col=subset_col,tsne_rather_than_umap=tsne_rather_than_umap,opaqueness=0.20,edgecolor=None,use_pca_first=use_pca_first,kde=kde,palette_dict=palette_dict,markers_dict=markers_dict)
+                for kde in [True]:
+                    #kde = True : Kernel Density Estimate plots of the UMAP (or t-SNE) points
+                    #see inside def get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(...) for details of plotting options
+
+                    if not kde:
+                        markers_dict = dict(zip(subset_names,["o","+","x","*","d"]))
+                    else:
+                        markers_dict = None
+
+                    get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(plot_name_prefix=os.path.sep.join([prep_vienna_soil_ext_data_local_folder,plot_prefix_str]),title_prefix=plot_prefix_str,dataset_df=combined_subsets_df_ready_for_tsne,subset_col=subset_col,tsne_rather_than_umap=tsne_rather_than_umap,opaqueness=None,edgecolor=None,use_pca_first=use_pca_first,kde=kde,palette_dict=palette_dict,markers_dict=markers_dict)
 
     print('THE END')
 

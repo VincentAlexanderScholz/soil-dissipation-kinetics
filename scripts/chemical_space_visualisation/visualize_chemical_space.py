@@ -217,12 +217,12 @@ def add_tsne_or_umap_coords_to_dataset_with_fp_bit_vector_array_and_subset_label
 
     return df_with_coords,percentage_of_var_in_pca_components,coords_column_names
 
-def get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(plot_name_prefix,title_prefix,dataset_df,subset_col,tsne_rather_than_umap=True,opaqueness=0.70,edgecolor=None,use_pca_first=True,resolution_dpi=300,size_of_marker=12,legend_opaqueness=0.70,kde=False,palette_dict=None,markers_dict=None):
+def get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(plot_name_prefix,title_prefix,dataset_df,subset_col,tsne_rather_than_umap=True,opaqueness=None,edgecolor=None,use_pca_first=True,resolution_dpi=600,size_of_marker=12,legend_opaqueness_for_scatter_plot=0.70,kde=False,palette_dict=None,markers_dict=None):
 
     if palette_dict is None:
         raise Exception('You must provide an explicit dictionary mapping subset names to plot colours!')
     
-    if markers_dict is None:
+    if not kde and markers_dict is None:
         raise Exception('You must provide an explicit dictionary mapping subset names to marker symbols!')
 
     if tsne_rather_than_umap:
@@ -232,19 +232,38 @@ def get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(
     
     df_with_coords,percentage_of_var_in_pca_components,coords_column_names = add_tsne_or_umap_coords_to_dataset_with_fp_bit_vector_array_and_subset_labels(dataset_df,subset_col,tsne_rather_than_umap=tsne_rather_than_umap,use_pca_first=use_pca_first)
 
-    sns.set("paper")
+    sns.set("paper", font_scale=0.9)
 
     if edgecolor is None:
         lw = 0
     else:
         lw = 1
 
-    if not kde:
-        plotting_function = sns.scatterplot
+    if opaqueness is None:
+        if not kde:
+            #allow overlapping scatter points to be seen
+            _opaqueness = 0.20
+        else:
+            _opaqueness = 0.80
     else:
+        _opaqueness = opaqueness
+
+    if not kde:
+        #https://seaborn.pydata.org/generated/seaborn.scatterplot.html
+        plotting_function = sns.scatterplot
+        plot_keyword_arguments_dict = {'alpha':_opaqueness,'edgecolors':edgecolor,'linewidth':lw,'s':size_of_marker,'markers':markers_dict}
+        _transparent = True
+        _legend_opaqueness = legend_opaqueness_for_scatter_plot
+    else:
+        #https://seaborn.pydata.org/generated/seaborn.kdeplot.html
         plotting_function = sns.kdeplot
+        plot_keyword_arguments_dict = {'alpha':_opaqueness,'fill':False,'common_norm':True,'levels':7,'thresh':0.05}
+        _transparent = True
+        _legend_opaqueness = _opaqueness
+
     
-    matplot_lib_axes_obj = plotting_function(data=df_with_coords,x=coords_column_names[0], y=coords_column_names[1], hue=subset_col,edgecolors=edgecolor,alpha=opaqueness,palette=palette_dict,linewidth=lw,s=size_of_marker,markers=markers_dict)
+    
+    matplot_lib_axes_obj = plotting_function(data=df_with_coords,x=coords_column_names[0], y=coords_column_names[1], hue=subset_col,palette=palette_dict,**plot_keyword_arguments_dict)
 
     
 
@@ -259,7 +278,7 @@ def get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(
     sns.move_legend(bbox_to_anchor=(0.5, 1),obj=matplot_lib_axes_obj,loc='lower center',ncol=len(df_with_coords[subset_col].unique().tolist()),frameon=False,title=title,fontsize='medium')
 
     for legend_handle in matplot_lib_axes_obj.get_legend().legend_handles:
-        legend_handle.set_alpha(legend_opaqueness)
+        legend_handle.set_alpha(_legend_opaqueness)
 
 
     plt.tight_layout()
@@ -271,7 +290,7 @@ def get_tsne_or_umap_plot_of_dataset_with_fp_bit_vector_array_and_subset_labels(
     
     
 
-    plt.savefig(plot_name, transparent=True, dpi=resolution_dpi)
+    plt.savefig(plot_name, transparent=_transparent, dpi=resolution_dpi)
     plt.close('all')
     plt.clf()
 
